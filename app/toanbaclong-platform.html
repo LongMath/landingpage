@@ -348,7 +348,7 @@
 </head>
 <body>
 
-<div class="preview-banner">🚧 Đăng nhập/Đăng ký đã hoạt động thật — <strong>ngân hàng đề &amp; thanh toán vẫn đang được xây dựng</strong></div>
+<div class="preview-banner">📚 Không gian học tập Toán Bác Long — chọn Chuyên đề hoặc Luyện đề để bắt đầu.</div>
 
 <header>
   <div class="wrap bar">
@@ -357,12 +357,14 @@
       <span>Toán Bác Long</span>
     </a>
     <nav>
-      <a href="/">Trang chủ</a>
-      <a href="luyen-tap.html">Luyện tập</a>
-      <a href="luyen-thi-olympic.html">Luyện thi Olympic</a>
+      <a href="toanbaclong-platform.html">Trang chủ</a>
+      <a href="luyen-thi-olympic.html">Chuyên đề</a>
+      <a href="thi-thu.html?loai=luyen_de">Luyện đề</a>
+      <a href="thi-thu.html?loai=thi_thu">Thi thử</a>
+      <a href="luyen-theo-khoi.html">Luyện theo khối</a>
       <a href="thu-vien-de.html">Thư viện đề</a>
-      <a href="goc-tu-hoc.html">Góc tự học</a>
-      <a href="bao-cao.html">Báo cáo</a>
+      <a href="tien-do.html">Tiến độ học</a>
+      <a href="../index.html" title="Xem trang giới thiệu Toán Bác Long">Giới thiệu TBL</a>
     </nav>
     <div class="head-actions" id="auth-actions">
       <a class="btn-outline" href="#" onclick="openAuthModal('login'); return false;">Đăng nhập</a>
@@ -385,12 +387,12 @@
   <div class="star" style="top:60px; right:30%; font-size:10px; animation-delay:1.6s;">✦</div>
   <div class="wrap hero-grid">
     <div>
-      <div class="ribbon">⭐ Học rộng — Hiểu sâu</div>
-      <h1>Mỗi bài học<br>là một <span class="gold">vì sao</span> chinh phục</h1>
-      <p class="lede">CLB Toán Bác Long đồng hành cùng con trên hành trình Toán tư duy — lộ trình bài bản, giáo viên tận tâm, cam kết tiến bộ thật sự.</p>
+      <div class="ribbon">📚 KHÔNG GIAN HỌC TẬP</div>
+      <h1>Hôm nay con<br><span class="gold">muốn học gì?</span></h1>
+      <p class="lede">Chọn chuyên đề để học theo dạng toán, hoặc vào luyện đề Olympic để thực hành với các kỳ thi. Cùng bắt đầu buổi học hôm nay nhé!</p>
       <div class="cta-row">
-        <a class="btn-primary" href="luyen-tap.html">⭐ Bắt đầu hành trình</a>
-        <a class="btn-ghost-light" href="luyen-thi-olympic.html">Xem lộ trình luyện thi →</a>
+        <a class="btn-primary" href="luyen-thi-olympic.html">📘 Học chuyên đề</a>
+        <a class="btn-ghost-light" href="thi-thu.html?loai=luyen_de">🏆 Luyện đề Olympic →</a>
       </div>
     </div>
     <div class="hero-emblem">
@@ -426,20 +428,20 @@
           <div class="subject-grid">
             <a class="subject-card a" href="luyen-thi-olympic.html">
               <div class="subject-icon">🏆</div>
-              <h4>Luyện thi Olympic</h4>
-              <p>IKMC, SASMO, IMAS, AMO, TIMO, IMSO theo từng khối.</p>
-              <span class="subject-cta">Vào kho chuyên đề →</span>
+              <h4>Học theo chuyên đề</h4>
+              <p>Chọn nhóm kiến thức và bài tập phù hợp để học từng bước.</p>
+              <span class="subject-cta">Xem chuyên đề →</span>
             </a>
-            <a class="subject-card b" href="luyen-theo-khoi.html">
-              <div class="subject-icon">📘</div>
-              <h4>Luyện theo khối</h4>
-              <p>Bài tập bám sát chương trình từng lớp.</p>
-              <span class="subject-cta">Khám phá ngay →</span>
+            <a class="subject-card b" href="thi-thu.html?loai=luyen_de">
+              <div class="subject-icon">🏅</div>
+              <h4>Luyện đề Olympic</h4>
+              <p>Chọn kỳ thi và luyện bộ đề phù hợp.</p>
+              <span class="subject-cta">Vào kho đề →</span>
             </a>
             <a class="subject-card c" href="goc-tu-hoc.html">
               <div class="subject-icon">🧠</div>
               <h4>Góc tự học</h4>
-              <p>Mindmap, lý thuyết tổng hợp theo chuyên đề.</p>
+              <p>Tài liệu và kiến thức bổ trợ khi con muốn học thêm.</p>
               <span class="subject-cta">Khám phá ngay →</span>
             </a>
           </div>
@@ -678,7 +680,12 @@
     updateAuthUI(session ? session.user : null);
   });
 
-  switchAuthTab('login');
+    switchAuthTab('login');
+    // Landing Page CTA: open the existing signup/login modal directly.
+    (function(){
+      const requested = new URLSearchParams(window.location.search).get('auth');
+      if (requested === 'register' || requested === 'login') openAuthModal(requested);
+    })();
 </script>
 
 
