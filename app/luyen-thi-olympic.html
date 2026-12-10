@@ -349,17 +349,21 @@
     var r = await Promise.all([
       sb.from('exams').select('*').order('thu_tu'),
       sb.from('exam_levels').select('*').order('thu_tu'),
-      sb.from('topics').select('*').order('thu_tu'),
-      sb.from('materials').select('*').order('thu_tu')
+      sb.from('topics').select('*').eq('trang_thai', 'da_dang').order('thu_tu'),  /* CR-UX-02: chỉ lấy chuyên đề Đã đăng */
+      sb.from('materials').select('*').eq('trang_thai', 'da_dang').order('thu_tu')
     ]);
     for (var i = 0; i < r.length; i++) {
       if (r[i].error) { showState('Chưa tải được dữ liệu lúc này. Bạn thử tải lại trang sau ít phút.', true); return; }
     }
-    D.exams = r[0].data || []; D.levels = r[1].data || []; D.topics = r[2].data || []; D.materials = r[3].data || [];
+    D.exams = r[0].data || []; D.levels = r[1].data || []; // CR-UX-02: lọc dữ liệu TRƯỚC khi hiển thị (không dùng CSS). Admin cũng chỉ thấy bản Đã đăng ở trang học viên; muốn xem/sửa Nháp thì vào Admin.
+    D.topics = (r[2].data || []).filter(function (t) { return t.trang_thai === 'da_dang'; });
+    var okTopic = {}; D.topics.forEach(function (t) { okTopic[t.id] = true; });
+    // Tài liệu PDF: chỉ Đã đăng, và không thuộc chuyên đề Nháp.
+    D.materials = (r[3].data || []).filter(function (m) { return m.trang_thai === 'da_dang' && (!m.topic_id || okTopic[m.topic_id]); });
 
     // Video là phần bổ sung: nếu chưa có bảng hoặc lỗi thì chỉ coi như không có video.
     D.videos = [];
-    try { var vr = await sb.from('videos').select('id,topic_id'); if (!vr.error) D.videos = vr.data || []; } catch (e) { /* bỏ qua */ }
+    try { var vr = await sb.from('videos').select('id,topic_id'); if (!vr.error) D.videos = (vr.data || []).filter(function (v) { return !v.topic_id || okTopic[v.topic_id]; }); } catch (e) { /* bỏ qua */ }
 
     // Lộ trình là phần bổ sung: nếu chưa có bảng hoặc lỗi thì chỉ cần ẩn mục này.
     D.paths = []; D.items = [];
@@ -474,7 +478,7 @@
       var nv = D.videos.filter(function (v) { return v.topic_id === t.id; }).length;
       return '<div class="card topic-card"><div>' +
         (t.nhom ? '<div class="grp">Nhóm ' + esc(t.nhom) + '</div>' : '') +
-        '<h4>' + esc(t.ten) + (t.trang_thai !== 'da_dang' ? ' <span class="tag nhap">Nháp</span>' : '') + '</h4></div>' +
+        '<h4>' + esc(t.ten) + '' + '</h4></div>' +
         (nv ? '<div class="vcount">▶ ' + nv + ' video bài giảng</div>' : '') +
         '<a class="btn-dl" style="align-self:flex-start;" href="chuyen-de.html#' + esc(t.id) + '">Học chuyên đề →</a>' +
         '<div class="mat-list">' + (ms.length ? ms.map(matRow).join('') : '<span class="empty">Tài liệu đang cập nhật. <span class="tag-soon">Sắp ra mắt</span></span>') + '</div></div>';
