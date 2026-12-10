@@ -472,6 +472,8 @@ window.TBLKid = (function () {
     if (seq!==reviewSeq) return;
     if (t.error) { showState('<h2>Chưa tải được dữ liệu</h2><p>Bạn thử tải lại trang sau ít phút.</p>', true); return; }
     if (!t.data) { showState('<h2>Không tìm thấy chuyên đề</h2><p>Chuyên đề không tồn tại hoặc chưa được đăng.</p><p class="cta"><a class="btn-gold" href="luyen-thi-olympic.html">Về kho chuyên đề</a></p>'); return; }
+    // CR-UX-02: chuyên đề Nháp không mở được qua link/ID trực tiếp trên trang học viên (chỉ Admin xem trước từ trang Admin).
+    if (t.data.trang_thai !== 'da_dang' && !isAdmin) { showState('<h2>Không tìm thấy chuyên đề</h2><p>Chuyên đề không tồn tại hoặc chưa được đăng.</p><p class="cta"><a class="btn-gold" href="luyen-thi-olympic.html">Về kho chuyên đề</a></p>'); return; }
     var topic = t.data;
     var lv = await sb.from('exam_levels').select('*').eq('id', topic.level_id).maybeSingle();
     var ex = lv.data ? await sb.from('exams').select('*').eq('id', lv.data.exam_id).maybeSingle() : { data: null };
