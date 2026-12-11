@@ -753,6 +753,24 @@
         <p class="muted" id="examdocs-empty" hidden style="margin-top:12px;">Chưa có đề nào trong thư viện.</p>
       </div>
 
+      <div class="card" id="tvn-card">
+        <h2>Nhập nhiều đề vào thư viện (gói ZIP)</h2>
+        <p class="hint">Chọn một tệp ZIP "thư viện đề" (có <code>thu-vien.json</code> và các tệp PDF/Word mà nó trỏ tới). Trang tự tạo từng đề, tải file đề, đáp án, lời giải vào kho riêng và (nếu có) liên kết với đề thi trực tuyến. Đề <b>trùng tiêu đề trong cùng bảng đề</b> thì bỏ qua, nên nhập lại cũng không tạo trùng. Quyền xem luôn là <b>Trả phí</b>.</p>
+        <div class="grid3">
+          <div><label for="tvn-zip">Tệp ZIP thư viện đề</label><input type="file" id="tvn-zip" accept=".zip,application/zip"></div>
+          <div><label class="check" style="margin-top:26px;"><input type="checkbox" id="tvn-rights"> Tôi xác nhận có quyền phân phối các tài liệu trong gói</label></div>
+          <div><label class="check" style="margin-top:26px;"><input type="checkbox" id="tvn-publish"> Đăng ngay sau khi nhập</label></div>
+        </div>
+        <p class="hint">Bỏ chọn "Đăng ngay" thì các đề ở trạng thái <b>Nháp</b>; sau đó đăng từng đề trong bảng phía trên. Muốn đăng ngay thì phải tích xác nhận quyền phân phối.</p>
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="btn ghost small" type="button" id="tvn-check">Kiểm tra và xem trước</button>
+          <button class="btn primary small" type="button" id="tvn-import" disabled>Nhập các đề hợp lệ</button>
+        </div>
+        <p id="tvn-summary" class="note" style="margin-top:10px;white-space:pre-wrap" aria-live="polite">Chưa chọn tệp.</p>
+        <div class="tablewrap" id="tvn-preview"></div>
+        <pre id="tvn-log" class="note" hidden style="margin-top:10px;white-space:pre-wrap;max-height:320px;overflow:auto"></pre>
+      </div>
+
       <form id="form-examdoc" class="card">
         <h2 id="ed-heading">Thêm đề vào thư viện</h2>
         <div class="grid3">
@@ -905,6 +923,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="admin-bo-de.js"></script>
+<script src="admin-thu-vien-nhieu.js"></script>
 <script src="app/tbl-math.js"></script>
 <script>
   // Trang này chỉ là giao diện tiện dụng. Bảo vệ thật nằm ở phân quyền (RLS) trong Supabase:
@@ -3554,6 +3573,55 @@
   $('form-video').addEventListener('submit', saveVideo);
   $('form-examdoc').addEventListener('submit', saveExamDoc);
   $('btn-cancel-examdoc').addEventListener('click', resetExamDocForm);
+
+  /* --- Nhập nhiều đề vào thư viện (gói ZIP tbl-thu-vien-1), logic trong admin-thu-vien-nhieu.js --- */
+  var TVN = { items: null, busy: false };
+  function tvnStatus(msg) { $('tvn-summary').textContent = msg; }
+  function tvnReset() { TVN.items = null; $('tvn-import').disabled = true; $('tvn-preview').innerHTML = ''; }
+  async function tvnCheck() {
+    if (TVN.busy) return;
+    tvnReset(); $('tvn-log').hidden = true; $('tvn-log').textContent = '';
+    var f = $('tvn-zip').files[0];
+    if (!f) { tvnStatus('Hãy chọn tệp ZIP thư viện đề.'); return; }
+    if (!window.TBLThuVien) { tvnStatus('Chưa tải được admin-thu-vien-nhieu.js. Hãy tải lại trang.'); return; }
+    tvnStatus('Đang đọc gói…');
+    try {
+      await loadExamDocs();
+      var items = await window.TBLThuVien.doc(f, { exams: S.exams, levels: S.levels, papers: ED.papers, docs: ED.list });
+      TVN.items = items;
+      var ok = items.filter(function (x) { return !x.loi && !x.boQua; }), skip = items.filter(function (x) { return x.boQua; }), bad = items.filter(function (x) { return x.loi; });
+      $('tvn-preview').innerHTML = '<table><thead><tr><th>#</th><th>Tiêu đề</th><th>Kỳ thi › Bảng đề</th><th>Tệp</th><th>Đề trực tuyến</th><th>Kết quả kiểm tra</th></tr></thead><tbody>' + items.map(function (x) {
+        var st = x.loi ? '<span style="color:#b42318">Lỗi: ' + esc(x.loi) + '</span>' : x.boQua ? '<span class="muted">Bỏ qua: ' + esc(x.boQua) + '</span>' : '<b>Hợp lệ</b>';
+        var tep = x.tep ? ['Đề', x.tep.answer ? 'Đáp án' : '', x.tep.solution ? 'Lời giải' : ''].filter(Boolean).join(', ') : '';
+        return '<tr><td>' + x.stt + '</td><td>' + esc(x.tieu_de) + '</td><td class="muted">' + esc(x.pham_vi || '') + '</td><td>' + esc(tep) + '</td><td class="muted">' + esc(x.de_truc_tuyen || '') + '</td><td>' + st + '</td></tr>';
+      }).join('') + '</tbody></table>';
+      tvnStatus('Gói có ' + items.length + ' đề: ' + ok.length + ' hợp lệ sẽ nhập, ' + skip.length + ' bỏ qua (đã có), ' + bad.length + ' lỗi (không nhập).' + (ok.length ? ' Kiểm tra bảng rồi bấm "Nhập các đề hợp lệ".' : ''));
+      $('tvn-import').disabled = !ok.length;
+    } catch (e) { tvnStatus('Lỗi kiểm tra: ' + friendlyError(e)); }
+  }
+  async function tvnImport() {
+    if (TVN.busy || !TVN.items) return;
+    var ok = TVN.items.filter(function (x) { return !x.loi && !x.boQua; });
+    if (!ok.length) return;
+    var rights = $('tvn-rights').checked, publish = $('tvn-publish').checked;
+    if (publish && !rights) { toast('Muốn đăng ngay, hãy tích xác nhận quyền phân phối tài liệu.', 'err'); return; }
+    if (!window.confirm('Nhập ' + ok.length + ' đề vào Thư viện đề (Trả phí), ' + (publish ? 'ĐĂNG NGAY sau khi nhập' : 'để ở trạng thái Nháp') + '?\n\nViệc này có thể mất vài phút; đừng đóng trang khi đang chạy.')) return;
+    TVN.busy = true; $('tvn-import').disabled = true; $('tvn-check').disabled = true;
+    var logEl = $('tvn-log'); logEl.hidden = false; logEl.textContent = '';
+    function log(m) { logEl.textContent += m + '\n'; logEl.scrollTop = logEl.scrollHeight; tvnStatus(m); }
+    try {
+      var kq = await window.TBLThuVien.nhap(ok, { sb: sb, quyen_phan_phoi: rights, dang: publish, log: log });
+      var good = kq.filter(function (x) { return x.ok; }).length, fail = kq.length - good;
+      tvnStatus('Xong: nhập thành công ' + good + '/' + kq.length + ' đề' + (fail ? ', ' + fail + ' đề lỗi (xem nhật ký bên dưới)' : '') + '.');
+      toast('Đã nhập ' + good + '/' + kq.length + ' đề vào thư viện.', fail ? 'err' : 'ok');
+      TVN.items = null; $('tvn-zip').value = ''; $('tvn-preview').innerHTML = '';
+      await loadExamDocs();
+    } catch (e) { tvnStatus('Dừng vì lỗi: ' + friendlyError(e) + '. Bấm "Kiểm tra" lại trước khi nhập tiếp (các đề đã nhập sẽ được bỏ qua).'); }
+    finally { TVN.busy = false; $('tvn-check').disabled = false; }
+  }
+  $('tvn-check').addEventListener('click', tvnCheck);
+  $('tvn-import').addEventListener('click', tvnImport);
+  $('tvn-zip').addEventListener('change', function () { tvnReset(); tvnStatus($('tvn-zip').files[0] ? 'Bấm "Kiểm tra và xem trước".' : 'Chưa chọn tệp.'); });
   $('ed-exam').addEventListener('change', cascadeExamDocLevel);
   ['edf-exam', 'edf-status'].forEach(function (id) { $(id).addEventListener('change', renderExamDocs); });
   $('edf-q').addEventListener('input', renderExamDocs);
