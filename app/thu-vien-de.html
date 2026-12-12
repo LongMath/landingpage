@@ -131,6 +131,25 @@
     header .btn-outline, header .btn-gold { padding:8px 10px; font-size:12px; }
   }
 
+  .lockline.info{color:var(--blue); background:#EAF1FB;}
+
+  /* Trình đọc trên trang: vẽ từng trang PDF lên canvas, không có nút tải hay in của trình duyệt */
+  #reader { position:fixed; inset:0; z-index:300; background:#1b2330; display:none; flex-direction:column; }
+  #reader.open { display:flex; }
+  .rd-bar { display:flex; align-items:center; gap:8px; padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top, 0px)); background:#0C2050; color:#fff; }
+  .rd-title { flex:1; min-width:0; font-weight:700; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rd-ind { font-size:13px; opacity:.85; white-space:nowrap; }
+  .rd-btn { border:1.5px solid rgba(255,255,255,.4); background:transparent; color:#fff; border-radius:10px; min-width:40px; height:38px; padding:0 12px; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .rd-btn:hover, .rd-btn:focus-visible { background:rgba(255,255,255,.16); outline:none; }
+  @media (max-width:520px){ .rd-bar { flex-wrap:wrap; row-gap:6px; } .rd-title { flex:1 1 100%; order:-1; white-space:normal; } .rd-ind { flex:1; } }
+  .rd-body { flex:1; overflow:auto; padding:14px 10px 30px; text-align:center; -webkit-overflow-scrolling:touch; -webkit-user-select:none; user-select:none; }
+  .rd-page { margin:0 auto 14px; background:#fff; box-shadow:0 8px 24px rgba(0,0,0,.35); position:relative; overflow:hidden; }
+  .rd-page canvas { display:block; width:100%; height:auto; pointer-events:none; }
+  .rd-page .rd-n { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#9aa3b2; font-size:14px; }
+  .rd-status { color:#cfd6e4; text-align:center; padding:8px 12px; font-size:14px; } .rd-status:empty { display:none; }
+  .rd-err { color:#fff; padding:40px 20px; font-size:15px; line-height:1.7; }
+  @media print { body * { visibility:hidden !important; } }
+
   .tabs-lib { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 4px; }
   .tabs-lib a { padding:9px 18px; border-radius:100px; border:1.5px solid var(--line); font-weight:700; font-size:14px; text-decoration:none; color:var(--navy); background:#fff; white-space:nowrap; }
   .tabs-lib a.on { background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -173,7 +192,7 @@
     <p>Đề các năm, đề mô phỏng và đề luyện tổng hợp của các kỳ thi Toán Olympic, kèm đáp án và lời giải. Chọn kỳ thi, khối, vòng và năm học để tìm đề.</p>
   </div>
   <nav class="tabs-lib" aria-label="Thư viện"><a class="on" href="thu-vien-de.html" aria-current="page">Đề thi</a><a href="tai-lieu.html">Tài liệu tham khảo</a></nav>
-  <div class="paynote" id="paynote">Danh mục ai cũng xem được. <b>Nội dung đề, đáp án và lời giải chỉ mở cho thành viên có gói phù hợp còn hạn.</b> <a href="../index.html#hocphi">Xem các gói →</a></div>
+  <div class="paynote" id="paynote">Danh mục ai cũng xem được. <b>Đăng ký tài khoản miễn phí để xem đề, đáp án và lời giải ngay trên trang.</b> Tải tệp về máy dành cho thành viên có gói phù hợp còn hạn. <a href="../index.html#hocphi">Xem các gói →</a></div>
 
   <section class="card filters" id="filters" aria-label="Bộ lọc đề thi" hidden>
     <div><label for="f-exam">Kỳ thi</label><select id="f-exam"></select></div>
@@ -228,6 +247,17 @@
   </div>
 </div>
 <div id="toast"></div>
+<div id="reader" role="dialog" aria-modal="true" aria-labelledby="rd-title" aria-hidden="true">
+  <div class="rd-bar">
+    <div class="rd-title" id="rd-title"></div>
+    <span class="rd-ind" id="rd-ind" aria-live="polite"></span>
+    <button type="button" class="rd-btn" id="rd-zout" aria-label="Thu nhỏ">−</button>
+    <button type="button" class="rd-btn" id="rd-zin" aria-label="Phóng to">+</button>
+    <button type="button" class="rd-btn" id="rd-close" aria-label="Đóng trình đọc">✕</button>
+  </div>
+  <div class="rd-body" id="rd-body" tabindex="0"></div>
+  <div class="rd-status" id="rd-status" role="status"></div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -346,12 +376,15 @@
       if (it.linked_paper_id) b += '<a class="btn navy" href="thi-thu.html">Thi trực tuyến</a>';
       return { lock: '', actions: b };
     }
-    if (st === 'login') return { lock: '<div class="lockline">🔒 Khóa – Chỉ dành cho thành viên trả phí</div>',
-      actions: '<button class="btn primary" type="button" data-open="login">Đăng nhập để xem</button><a class="btn ghost" href="../index.html#hocphi">Xem các gói</a>' };
-    if (st === 'expired') return { lock: '<div class="lockline warn">⏳ Gói của bạn đã hết hạn</div>',
-      actions: '<a class="btn primary" href="../index.html#hocphi">Gia hạn</a>' };
-    return { lock: '<div class="lockline">🔒 Khóa – Chỉ dành cho thành viên trả phí</div>',
-      actions: '<a class="btn primary" href="../index.html#hocphi">Đăng ký / Nâng cấp</a>' };
+    if (st === 'login') return { lock: '<div class="lockline">🔒 Đăng nhập (tài khoản miễn phí) để xem đề</div>',
+      actions: '<button class="btn primary" type="button" data-open="login">Đăng nhập để xem</button><button class="btn ghost" type="button" data-open="register">Đăng ký miễn phí</button>' };
+    // Đã đăng nhập nhưng chưa có gói (hoặc gói hết hạn): xem trên trang, không tải về.
+    var v = '<button class="btn primary" type="button" data-act="read" data-id="' + esc(it.id) + '" data-kind="question">Xem đề</button>';
+    if (it.has_answer) v += '<button class="btn ghost" type="button" data-act="read" data-id="' + esc(it.id) + '" data-kind="answer">Đáp án</button>';
+    if (it.has_solution) v += '<button class="btn ghost" type="button" data-act="read" data-id="' + esc(it.id) + '" data-kind="solution">Lời giải</button>';
+    if (it.linked_paper_id) v += '<a class="btn navy" href="thi-thu.html">Thi trực tuyến</a>';
+    if (st === 'expired') return { lock: '<div class="lockline warn">⏳ Gói đã hết hạn: vẫn xem trên trang được, <a href="../index.html#hocphi">gia hạn</a> để tải về</div>', actions: v };
+    return { lock: '<div class="lockline info">👁 Xem trên trang. <a href="../index.html#hocphi">Nâng cấp gói</a> để tải về máy</div>', actions: v };
   }
   function renderDocs() {
     $('docs').innerHTML = S.items.map(function (it) {
@@ -385,7 +418,91 @@
     if (d.error) throw d.error;
     return { blob: d.data, path: r.data };
   }
+  /* ---------- TRÌNH ĐỌC TRÊN TRANG (tài khoản miễn phí: xem, không có nút tải) ---------- */
+  var PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  var RD = { pdf: null, n: 0, pw: 595, ph: 842, zoom: 1, token: 0, opener: null, io: null, boxes: [], raf: 0 };
+  var ZOOMS = [0.6, 0.8, 1, 1.25, 1.6, 2];
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (loadPdfJs.p) return loadPdfJs.p;
+    loadPdfJs.p = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = PDFJS_BASE + 'pdf.min.js';
+      s.onload = function () { if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; res(window.pdfjsLib); } else { loadPdfJs.p = null; rej(new Error('pdfjs')); } };
+      s.onerror = function () { loadPdfJs.p = null; rej(new Error('pdfjs')); };
+      document.head.appendChild(s);
+    });
+    return loadPdfJs.p;
+  }
+  function rdError(msg) {
+    $('rd-status').textContent = ''; $('rd-ind').textContent = '';
+    $('rd-body').innerHTML = '<div class="rd-err"><p>' + esc(msg) + '</p></div>';
+  }
+  function layoutPages() {
+    if (RD.io) RD.io.disconnect(); RD.boxes = [];
+    var body = $('rd-body'); body.innerHTML = '';
+    var avail = Math.max(240, body.clientWidth - 20), w = Math.min(avail, 980) * RD.zoom, h = w * RD.ph / RD.pw;
+    RD.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) renderPage(Number(e.target.dataset.n), e.target); }); }, { root: body, rootMargin: '700px 0px' });
+    for (var i = 1; i <= RD.n; i++) {
+      var box = document.createElement('div'); box.className = 'rd-page'; box.dataset.n = i; box.style.width = w + 'px'; box.style.height = h + 'px'; box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'Trang ' + i + ' trên ' + RD.n);
+      box.innerHTML = '<span class="rd-n">Trang ' + i + '</span>'; body.appendChild(box); RD.boxes.push(box); RD.io.observe(box);
+    }
+  }
+  async function renderPage(n, box) {
+    if (box.dataset.state) return; box.dataset.state = 'busy'; var token = RD.token;
+    try {
+      var page = await RD.pdf.getPage(n); if (token !== RD.token) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), cssW = box.clientWidth, v0 = page.getViewport({ scale: 1 }), sc = cssW / v0.width, vp = page.getViewport({ scale: sc * dpr });
+      var cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; if (token !== RD.token) return;
+      box.style.height = (cssW * v0.height / v0.width) + 'px'; var ph = box.querySelector('.rd-n'); if (ph) ph.remove(); box.appendChild(cv); box.dataset.state = 'done';
+    } catch (e) { box.dataset.state = ''; }
+  }
+  function currentPage() {
+    var body = $('rd-body'), mid = body.scrollTop + body.clientHeight / 3, cur = 1;
+    for (var i = 0; i < RD.boxes.length; i++) { if (RD.boxes[i].offsetTop <= mid) cur = i + 1; else break; }
+    return cur;
+  }
+  function updateIndicator() { $('rd-ind').textContent = RD.n ? 'Trang ' + currentPage() + ' / ' + RD.n : ''; }
+  function setZoom(dir) {
+    var i = ZOOMS.indexOf(RD.zoom); if (i < 0) i = 2; var j = Math.min(Math.max(i + dir, 0), ZOOMS.length - 1); if (j === i || !RD.pdf) return;
+    var keep = currentPage(); RD.zoom = ZOOMS[j]; layoutPages(); var b = RD.boxes[keep - 1]; if (b) $('rd-body').scrollTop = b.offsetTop - 8; updateIndicator();
+  }
+  async function openReader(id, kind, btn) {
+    var it = S.items.find(function (x) { return x.id === id; }); if (!it) return;
+    var token = ++RD.token; RD.opener = btn; RD.zoom = 1; RD.pdf = null; RD.n = 0;
+    var r = $('reader'); r.classList.add('open'); r.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
+    $('rd-title').textContent = it.title + ' · ' + KIND[kind]; $('rd-body').innerHTML = ''; $('rd-ind').textContent = ''; $('rd-status').textContent = 'Đang mở tài liệu...';
+    $('rd-close').focus();
+    try {
+      var f = await getFile(id, kind); if (token !== RD.token) return;
+      if (extOf(f.path) !== 'pdf') { rdError('Tệp này không xem trực tiếp trên trang được.'); return; }
+      var lib = await loadPdfJs(), buf = await f.blob.arrayBuffer(); if (token !== RD.token) return;
+      var pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise; if (token !== RD.token) { pdf.destroy(); return; }
+      RD.pdf = pdf; RD.n = pdf.numPages; var p1 = await pdf.getPage(1), v = p1.getViewport({ scale: 1 }); RD.pw = v.width; RD.ph = v.height;
+      layoutPages(); $('rd-status').textContent = ''; updateIndicator();
+    } catch (e) {
+      if (token !== RD.token) return;
+      rdError(e && e.message === 'pdfjs' ? 'Chưa tải được trình đọc PDF (có thể do kết nối mạng).' : (e && e.name === 'InvalidPDFException') ? 'Không mở được tệp PDF này.' : errMsg(e));
+    }
+  }
+  function closeReader() {
+    RD.token++; if (RD.io) RD.io.disconnect(); if (RD.pdf) { try { RD.pdf.destroy(); } catch (e) { /* bỏ qua */ } } RD.pdf = null; RD.boxes = []; RD.n = 0;
+    var r = $('reader'); r.classList.remove('open'); r.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; $('rd-body').innerHTML = '';
+    if (RD.opener && RD.opener.focus) { try { RD.opener.focus(); } catch (e) { /* bỏ qua */ } }
+  }
+  $('rd-close').addEventListener('click', closeReader);
+  $('rd-zin').addEventListener('click', function () { setZoom(1); });
+  $('rd-zout').addEventListener('click', function () { setZoom(-1); });
+  $('rd-body').addEventListener('scroll', function () { if (RD.raf) return; RD.raf = requestAnimationFrame(function () { RD.raf = 0; updateIndicator(); }); });
+  $('reader').addEventListener('contextmenu', function (ev) { ev.preventDefault(); });   // chặn menu "Lưu ảnh" trên trang đề
+  document.addEventListener('keydown', function (ev) {
+    if (!$('reader').classList.contains('open')) return;
+    if (ev.key === 'Escape') closeReader();
+    else if ((ev.ctrlKey || ev.metaKey) && /^[sp]$/i.test(ev.key)) ev.preventDefault();   // Ctrl+S, Ctrl+P
+  });
+
   async function openFile(id, kind, mode, btn) {
+    if (mode === 'read') return openReader(id, kind, btn);
     var it = S.items.find(function (x) { return x.id === id; }); if (!it) return;
     var w = null;
     if (mode === 'view') w = window.open('about:blank', '_blank');   // mở sẵn để trình duyệt không chặn cửa sổ
