@@ -210,6 +210,14 @@
         </div>
         <p class="hint">Không thu email, địa chỉ IP hay nội dung bài làm. Một người mở nhiều tab hoặc đổi thiết bị có thể được đếm nhiều lần; số khách là ước tính, không phải số người duy nhất chính xác. Có thể có bot truy cập.</p>
       </div>
+      <div class="card" style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><h2 style="margin:0 0 5px">Nguồn câu hỏi luyện tập</h2><p class="hint" style="margin:0">Kỳ thi → Khối → Chuyên đề: tổng câu, trắc nghiệm, tự luận, đã đăng, có lời giải, luyện được.</p></div>
+          <div style="display:flex;gap:8px;align-items:center"><label for="ncq-exam" style="margin:0">Kỳ thi</label><select id="ncq-exam" style="min-width:140px"><option value="">Tất cả kỳ thi</option></select><button class="btn ghost" type="button" id="ncq-load">Tải số liệu</button></div>
+        </div>
+        <p id="ncq-status" class="hint" role="status">Bấm “Tải số liệu” để đếm (đọc toàn bộ câu hỏi, có thể mất vài giây).</p>
+        <div id="ncq-out"></div>
+      </div>
     </div>
 
     <!-- TAB TÀI LIỆU -->
@@ -924,6 +932,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="admin-bo-de.js"></script>
 <script src="admin-thu-vien-nhieu.js"></script>
+<script src="admin-nguon-cau-hoi.js"></script>
 <script src="app/tbl-math.js"></script>
 <script>
   // Trang này chỉ là giao diện tiện dụng. Bảo vệ thật nằm ở phân quyền (RLS) trong Supabase:
