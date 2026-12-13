@@ -64,7 +64,7 @@ async function checkReady(){const seq=++availabilitySeq;$('start').disabled=true
  $('status').textContent='Đang kiểm tra số câu con luyện được…';
  try{const r=await listFor(sel,1,false);if(seq!==availabilitySeq)return;
   const kho=$('exam').value===ALL?sel.reduce((a,x)=>a+levelTotal(x.p_level),0):topicId?tc(topicId).n:paperId?pc(paperId).n:levelTotal(sel[0].p_level);
-  if(r.total>0){$('start').disabled=false;$('status').textContent='Con luyện được '+n(r.total)+' câu'+($('loai').value?' ('+$('loai').selectedOptions[0].text.toLowerCase()+')':'')+(kho>r.total&&!$('loai').value?' trong '+n(kho)+' câu của kho':'')+'. Mỗi lượt lấy ngẫu nhiên '+$('count').value+' câu.';}
+  if(r.total>0){$('start').disabled=false;$('status').textContent='Con luyện được '+n(r.total)+' câu'+($('loai').value?' ('+$('loai').selectedOptions[0].text+')':'')+(kho>r.total&&!$('loai').value?' trong '+n(kho)+' câu của kho':'')+'. Mỗi lượt lấy ngẫu nhiên '+$('count').value+' câu.';}
   else if(kho>0){$('status').innerHTML='Kho có '+n(kho)+' câu nhưng tài khoản hiện tại chưa mở được'+($('loai').value?' (hoặc không có câu dạng này)':'')+'. '+(user?'Các câu này thuộc gói trả phí.':'Hãy <a href="thi-thu.html?loai=luyen_de">đăng nhập</a> (miễn phí) để luyện.');}
   else $('status').textContent='Chưa có câu phù hợp với lựa chọn này.';
  }catch(e){if(seq!==availabilitySeq)return;$('status').textContent='Không kiểm tra được số câu theo quyền hiện tại. Vui lòng thử lại.';}}
@@ -96,6 +96,14 @@ async function loadKids(){user=null;kids=[];kid=null;try{const s=await sb.auth.g
  if(kids.length<2){w.hidden=true;return;}
  w.hidden=false;fill('kid',kids,'— chọn bé —');$('kid').value=kid||'';}
 
+// Số câu của kho giống nhau với mọi người: lưu tạm 10 phút trong phiên. Lỗi tạm thời thì thử lại 1 lần;
+// chỉ quay về chế độ CR-PR-01 khi máy chủ chưa có hàm luyen_counts (chưa chạy SQL v21).
+async function loadCounts(){const K='tbl_luyen_counts_v1';
+ try{const s=JSON.parse(sessionStorage.getItem(K)||'null');if(s&&s.t>Date.now()-600000&&s.d&&s.d.levels)return {data:s.d};}catch(x){}
+ let r;for(let i=0;i<2;i++){r=await sb.rpc('luyen_counts');if(!r.error)break;
+  const m=(r.error.code||'')+' '+(r.error.message||'');if(/PGRST202|42883|Could not find the function/i.test(m))return {error:r.error,missing:true};}
+ if(!r.error){try{sessionStorage.setItem(K,JSON.stringify({t:Date.now(),d:r.data}));}catch(x){}}
+ return r;}
 async function load(){availabilitySeq++;$('retry').hidden=true;$('start').disabled=true;$('status').textContent='Đang tải kho câu hỏi…';try{
  if(!window.supabase)throw Error('SDK chưa tải');sb=sb||window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  const [e,l,t,p,c]=await Promise.all([
@@ -103,9 +111,10 @@ async function load(){availabilitySeq++;$('retry').hidden=true;$('start').disabl
  sb.from('exam_levels').select('id,exam_id,ten,khoi_tu,khoi_den').eq('trang_thai','da_dang').order('thu_tu'),
  sb.from('topics').select('id,level_id,ten').eq('trang_thai','da_dang').order('thu_tu'),
  sb.from('papers').select('id,level_id,ten,loai').eq('trang_thai','da_dang').order('thu_tu'),
- sb.rpc('luyen_counts')]);
+ loadCounts()]);
  if([e,l,t,p].some(x=>x.error))throw Error('Không tải được danh mục');
  exams=e.data||[];levels=l.data||[];topics=t.data||[];papers=p.data||[];
+ if(c.error&&!c.missing)throw Error('Không tải được số câu');
  V2=!c.error&&c.data&&c.data.levels;C=V2?c.data:null;
  if(V2){papers=papers.filter(x=>x.loai==='luyen_de');}
  else{const o=$('source').querySelector('option[value="tat_ca"]');if(o)o.remove();}
@@ -185,19 +194,21 @@ async function act(name,btn){const q=R.items[R.idx],st=R.st[q.id];
  if(name==='tudung'||name==='tusai'){const dung=name==='tudung';btn.disabled=true;const r=await sb.rpc('luyen_tu_cham',kidArg({p_problem:q.id,p_dung:dung,p_hints:st.hints}));btn.disabled=false;if(r.error){fb('bad',esc(errMsg(r.error)),true);return;}
   mark(dung?'dung':'sai');if(dung)st.res='dung';fb(dung?'good':'info',dung?'<b>✓ Tuyệt vời!</b> Đã ghi nhận con làm đúng.':'Đã ghi nhận. Câu này sẽ có trong phần Luyện lại câu sai.');renderQ();return;}}
 function summary(){saveDraft();const its=R.items,ok=its.filter(q=>R.st[q.id].first==='dung').length,fix=its.filter(q=>R.st[q.id].first==='sai'&&R.st[q.id].res==='dung').length,xem=its.filter(q=>R.st[q.id].res==='xem').length,skip=its.filter(q=>!R.st[q.id].res).length;
- const wrong=its.filter(q=>R.st[q.id].first!=='dung');
+ const wrong=its.filter(q=>{const s=R.st[q.id];return s.res&&s.first!=='dung';}),left=its.filter(q=>!R.st[q.id].res);
  $('run').innerHTML='<div class="run-top"><div><b>'+esc(R.title)+'</b><div class="note">Kết quả lượt luyện</div></div></div><div class="sum"><div><b>'+ok+'</b><span>đúng ngay lần đầu</span></div><div><b>'+fix+'</b><span>đúng sau khi sửa</span></div><div><b>'+xem+'</b><span>xem đáp án</span></div><div><b>'+skip+'</b><span>chưa làm</span></div></div>'+
- (wrong.length?'<p>Câu cần luyện lại: '+wrong.map(q=>'Câu '+(its.indexOf(q)+1)).join(', ')+'.</p>':'<p>Con làm đúng tất cả ngay lần đầu. Tuyệt vời!</p>')+
+ (wrong.length?'<p>Câu làm sai hoặc phải xem đáp án: '+wrong.map(q=>'Câu '+(its.indexOf(q)+1)).join(', ')+'.</p>':(left.length?'':'<p>Con làm đúng tất cả ngay lần đầu. Tuyệt vời!</p>'))+
+ (left.length?'<p>Câu chưa làm: '+left.map(q=>'Câu '+(its.indexOf(q)+1)).join(', ')+'.</p>':'')+
  (user?'':'<p class="note">Kết quả của khách không được lưu. Đăng nhập để lưu tiến độ học tập.</p>')+
- '<div class="row">'+(wrong.length?'<button type="button" data-act="retry">Luyện lại '+wrong.length+' câu sai</button>':'')+'<button type="button" class="gold" data-act="again">Lượt mới cùng lựa chọn</button><button type="button" class="btn ghost" data-act="setup">Thiết lập bài khác</button></div>';
- R.wrong=wrong;}
+ '<div class="row">'+(wrong.length?'<button type="button" data-act="retry">Luyện lại '+wrong.length+' câu sai</button>':'')+(left.length?'<button type="button" class="btn ghost" data-act="left">Làm tiếp '+left.length+' câu chưa làm</button>':'')+'<button type="button" class="gold" data-act="again">Lượt mới cùng lựa chọn</button><button type="button" class="btn ghost" data-act="setup">Thiết lập bài khác</button></div>';
+ R.wrong=wrong;R.left=left;}
 document.addEventListener('click',e=>{const run=$('run');if(!run||run.hidden||!R)return;const b=e.target.closest('button');if(!b||!run.contains(b))return;
  if(b.dataset.pick){const st=R.st[R.items[R.idx].id];st.pick=b.dataset.pick;run.querySelectorAll('.choice').forEach(x=>x.classList.toggle('sel',x===b));return;}
  if(b.dataset.go){saveDraft();R.idx=Number(b.dataset.go);renderQ();return;}
  const a=b.dataset.act;if(!a)return;
  if(a==='prev'){saveDraft();R.idx--;renderQ();return;}if(a==='next'){saveDraft();R.idx++;renderQ();return;}
  if(a==='end'){summary();return;}if(a==='setup'){stopRun();return;}
- if(a==='retry'){runItems(R.wrong.slice(),R.title+' · Luyện lại câu sai');return;}
+ if(a==='retry'){runItems(R.wrong.slice(),R.title.replace(/ · (Luyện lại câu sai|Câu chưa làm)$/,'')+' · Luyện lại câu sai');return;}
+ if(a==='left'){runItems(R.left.slice(),R.title.replace(/ · (Luyện lại câu sai|Câu chưa làm)$/,'')+' · Câu chưa làm');return;}
  if(a==='again'){stopRun();start();return;}
  act(a,b);});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='q-work'&&R){try{const k='lt-work:'+R.items[R.idx].id;if(e.target.value)localStorage.setItem(k,e.target.value);else localStorage.removeItem(k);}catch(x){}}});
