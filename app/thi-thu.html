@@ -422,6 +422,7 @@ window.TBLKid = (function () {
     var q = new URLSearchParams(location.search);
     var l = q.get('loai'); if (l && (l === 'all' || LOAI[l])) S.loai = l;
     S.examParam = q.get('ky_thi') || '';
+    S.paperParam = q.get('de') || '';
   })();
   function syncFilterUrl() {
     var q = new URLSearchParams(location.search);
@@ -533,7 +534,7 @@ window.TBLKid = (function () {
         : '<button class="btn primary" type="button" data-start="' + esc(p.id) + '">Làm bài</button>';
       else if (p.access_level === 'thanh_vien') action = '<button class="btn navy" type="button" data-open="login">Đăng nhập để làm</button>';
       else action = '<span class="note-lock">Dành cho gói trả phí. <a href="../index.html#hocphi">Xem các gói</a></span>';
-      return '<article class="card paper"><div class="meta"><span class="chip">' + esc(LOAI[p.loai] || p.loai) + '</span>' +
+      return '<article class="card paper" data-paper-ref="' + esc(p.id) + '"' + (S.paperParam === p.id ? ' style="outline:3px solid #e3a038"' : '') + '><div class="meta"><span class="chip">' + esc(LOAI[p.loai] || p.loai) + '</span>' +
         '<span class="tag ' + esc(p.access_level) + '">' + esc(QUYEN[p.access_level] || p.access_level) + '</span>' +
         (p.trang_thai !== 'da_dang' ? '<span class="tag nhap">Nháp</span>' : '') + '</div>' +
         '<h3>' + esc(p.ten) + '</h3>' +
@@ -542,6 +543,7 @@ window.TBLKid = (function () {
         (p.mo_ta ? '<p>' + esc(p.mo_ta) + '</p>' : '') +
         '<div class="go">' + action + '</div></article>';
     }).join('');
+    if (S.paperParam) { var selectedCard = Array.from($('papers').querySelectorAll('[data-paper-ref]')).find(function(x){return x.dataset.paperRef === S.paperParam;}); if (selectedCard) { selectedCard.scrollIntoView({block:'center',behavior:'instant'}); S.paperParam=''; } }
     // lịch sử
     $('history').hidden = !user; $('guest-hint').hidden = !!user;
     if (user) {

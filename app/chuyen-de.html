@@ -668,7 +668,7 @@ window.TBLKid = (function () {
         (p.trang_thai !== 'da_dang' ? '<span class="tag nhap">Nháp</span>' : '') +
         (p.nguon ? '<span class="prob-src">Nguồn: ' + esc(p.nguon) + '</span>' : '') + '</div>' +
         stmtHtml(p) + imgHtml(p) +
-        '<label class="field-label" for="w-' + esc(p.id) + '">Chỗ trình bày bài làm (chỉ lưu trên máy này)</label>' +
+        '<label class="field-label" for="w-' + esc(p.id) + '">Tự làm – con hãy trình bày cách giải trước khi kiểm tra (chỉ lưu trên máy này)</label>' +
         '<textarea class="work" id="w-' + esc(p.id) + '" data-work="' + esc(p.id) + '"></textarea>' +
         (p.che_do_cham === 'tu_doi_chieu'
           // Đáp án nhiều phần: làm xong thì xem đáp số và tự đối chiếu (vẫn ghi vào tiến độ và "Luyện lại").
@@ -681,7 +681,7 @@ window.TBLKid = (function () {
             '<button class="btn primary" type="button" data-act="check">Kiểm tra</button></div>' +
             '<div class="actions"><button class="btn ghost" type="button" data-act="hint1">Gợi ý 1</button>' +
             '<button class="btn ghost" type="button" data-act="hint2">Gợi ý 2</button>' +
-            '<button class="btn ghost" type="button" data-act="reveal">Xem đáp án</button></div>') +
+            '<button class="btn ghost" type="button" data-act="reveal">Xem đáp án / lời giải</button></div>') +
         '<div class="fb-area"></div></article>';
     }).join('');
     pane.querySelectorAll('.prob').forEach(function (el) {
