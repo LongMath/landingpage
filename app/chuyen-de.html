@@ -510,7 +510,7 @@ window.TBLKid = (function () {
       if ([5,10,15,20].indexOf(n) === -1) n = 10;
       var group = practiceParams.get('muc');
       if (['thuc_hanh','nang_cao','ve_nha'].indexOf(group) === -1) group = 'all';
-      T.problems = T.problems.filter(function(p){return p.trang_thai === 'da_dang' && p.loai === 'tu_luan' && (group === 'all' || p.muc === group);}).slice(0,n);
+      T.problems = T.problems.filter(function(p){return p.trang_thai === 'da_dang' && (group === 'all' || p.muc === group);}).slice(0,n);
       T.practiceMode = true; T.practiceRequested = n; tab = 'bai-tap';
     }
     if (reviewMode()) {
@@ -645,6 +645,14 @@ window.TBLKid = (function () {
       }, function () { img.remove(); });
     });
   }
+  // CR-PR-01.1: câu trắc nghiệm trong chuyên đề – hiện phương án A–E, con nhập chữ cái của phương án.
+  function mcHtml(p) {
+    if (p.loai !== 'trac_nghiem' || !Array.isArray(p.phuong_an) || !p.phuong_an.length) return '';
+    return '<ol class="mc-opts" style="list-style:none;padding:0;margin:8px 0;">' + p.phuong_an.map(function (o, i) {
+      var k = String(o.key || 'ABCDEF'[i]).toUpperCase();
+      return '<li style="margin:4px 0;"><b>' + esc(k) + '.</b> ' + esc(o.text || '') + (o.image ? '<div class="stmt-img-wrap"><img class="stmt-img" data-img="' + esc(o.image) + '" alt="Phương án ' + esc(k) + '" hidden></div>' : '') + '</li>';
+    }).join('') + '</ol><p class="muted" style="margin:0;">Câu trắc nghiệm: nhập chữ cái của phương án đúng (A, B, C, D hoặc E).</p>';
+  }
   function stmtHtml(p) {
     var vi = p.de_vi, en = p.de_en;
     if (lang === 'vi') return '<div class="stmt">' + esc(vi || en) + '</div>';
@@ -653,7 +661,7 @@ window.TBLKid = (function () {
   }
   function renderProblems() {
     var pane = $('pane-bai-tap');
-    if (!T.problems.length) { pane.innerHTML = '<div class="card"><p>Bài tập của chuyên đề này đang được cập nhật hoặc chưa có câu phù hợp. <a href="luyen-tap.html#tuy-chon">Chọn bài luyện</a></p></div>'; return; }
+    if (!T.problems.length) { pane.innerHTML = '<div class="card"><p><b>Chuyên đề chưa có bài luyện tương tác.</b> Con xem phần Lý thuyết và Bài giảng – Tài liệu của chuyên đề, hoặc <a href="luyen-tap.html#tuy-chon">chọn bài luyện khác</a>.</p></div>'; return; }
     // Giữ lại nội dung đang gõ khi vẽ lại (ví dụ đổi ngôn ngữ)
     var keep = {};
     pane.querySelectorAll('.prob').forEach(function (el) {
@@ -667,7 +675,7 @@ window.TBLKid = (function () {
         '<span class="tag ok solved-tag"' + (s.solved ? '' : ' hidden') + '>✓ Đã giải</span>' +
         (p.trang_thai !== 'da_dang' ? '<span class="tag nhap">Nháp</span>' : '') +
         (p.nguon ? '<span class="prob-src">Nguồn: ' + esc(p.nguon) + '</span>' : '') + '</div>' +
-        stmtHtml(p) + imgHtml(p) +
+        stmtHtml(p) + imgHtml(p) + mcHtml(p) +
         '<label class="field-label" for="w-' + esc(p.id) + '">Tự làm – con hãy trình bày cách giải trước khi kiểm tra (chỉ lưu trên máy này)</label>' +
         '<textarea class="work" id="w-' + esc(p.id) + '" data-work="' + esc(p.id) + '"></textarea>' +
         (p.che_do_cham === 'tu_doi_chieu'
