@@ -1,7 +1,42 @@
-
-(function(){'use strict';var H=window.OlympicHub;var all=[],shown=[],g=document.getElementById('grade'),q=document.getElementById('query'),root=document.getElementById('entries');
-function empty(message){root.className='empty';root.textContent='';root.appendChild(H.node('div','', '✦'));root.appendChild(H.node('strong','',message));root.appendChild(H.node('p','', 'Lịch thi sẽ xuất hiện tại đây khi đã đối chiếu với nguồn chính thức. Trong lúc chờ, học sinh có thể bắt đầu luyện thi Olympic.'));root.appendChild(H.link('/app/luyen-thi-olympic.html','Luyện thi Olympic →','action'))}
-function gradeMatch(grades,g){if(!g)return true;var t=String(grades||'');var range=t.match(/([1-5])\s*[–-]\s*([1-5])/);if(range&&Number(g)>=Number(range[1])&&Number(g)<=Number(range[2]))return true;return t.split(/[^1-5]+/).includes(g)}
-function render(){root.textContent='';var grade=g.value,term=q.value.trim().toLocaleLowerCase('vi-VN');shown=all.filter(function(e){return(!grade||gradeMatch(e.grades,grade))&&(!term||(e.name+' '+(e.abbr||'')).toLocaleLowerCase('vi-VN').includes(term))});if(!shown.length){empty(all.length?'Không tìm thấy kỳ thi phù hợp':'Lịch thi chính thức đang cập nhật');return;}root.className='grid';shown.forEach(function(e){var card=H.node('article','card');card.appendChild(H.node('span','tag',e.published?'THÔNG TIN ĐÃ XÁC MINH':'BẢN NHÁP — CHỈ XEM TRƯỚC'));card.appendChild(H.node('h2','',e.name));card.appendChild(H.node('p','',e.tagline||'Thông tin sẽ được bổ sung sau khi xác minh.'));card.appendChild(H.node('p','', 'Khối: '+H.txt(e.grades,'Đang cập nhật')+' · Thi: '+H.date(e.exam_date)));card.appendChild(H.node('p','', 'Hạn đăng ký: '+H.date(e.registration_deadline)));card.appendChild(H.link('./chi-tiet.html?id='+encodeURIComponent(e.slug)+(H.hasDemo()?'&demo=1':''),'Xem chi tiết →'));root.appendChild(card)})}
-H.load().then(function(d){all=d.filter(function(e){return H.isLive(e)}).sort(function(a,b){return(a.exam_date||'9999').localeCompare(b.exam_date||'9999')});render()}).catch(function(){empty('Chưa thể tải lịch thi');});g.addEventListener('change',render);q.addEventListener('input',render);
+/* CR-EXAM-01: danh sách kỳ thi = mỗi hồ sơ đã duyệt một thẻ (không nhân bản theo năm). */
+(function(){'use strict';var H=window.OlympicHub;var all=[],root=document.getElementById('entries');
+function $(id){return document.getElementById(id)}
+var g=$('grade'),q=$('query'),when=$('when'),fPaper=$('f-paper'),fPdf=$('f-pdf'),count=$('result-count');
+function empty(message,sub){root.className='empty';root.textContent='';root.appendChild(H.node('div','','✦'));root.appendChild(H.node('strong','',message));root.appendChild(H.node('p','',sub||'Lịch thi sẽ xuất hiện tại đây khi đã đối chiếu với nguồn chính thức. Trong lúc chờ, học sinh có thể bắt đầu luyện thi Olympic.'));root.appendChild(H.link('/app/luyen-thi-olympic.html','Luyện thi Olympic →','action'))}
+function inRange(r,k){return !!r&&k>=r[0]&&k<=r[1]}
+function gradeMatch(p,k){if(!k)return true;k=Number(k);if(inRange(H.gradeRange(p.grades),k))return true;if(p.khoi_tu!=null&&p.khoi_den!=null&&k>=p.khoi_tu&&k<=p.khoi_den)return true;if((p.editions||[]).some(function(e){return inRange(H.gradeRange(e.grades),k)}))return true;return !!(p.bank&&p.bank.grades.indexOf(k)>=0)}
+function whenMatch(p,w){if(!w)return true;var st=p.state.k;if(w==='sap')return st==='mo_dang_ky'||st==='sap_dien_ra';if(w==='da')return (p.editions||[]).some(function(e){return H.editionState(e).k==='da_dien_ra'});if(w==='chua')return st==='chua_cong_bo'||st==='chua_co_lich';return true}
+function render(){root.textContent='';var k=g.value,term=q.value.trim().toLocaleLowerCase('vi-VN'),w=when.value;
+ var shown=all.filter(function(p){return gradeMatch(p,k)&&whenMatch(p,w)&&(!term||(p.name+' '+(p.abbr||'')+' '+(p.code||'')).toLocaleLowerCase('vi-VN').indexOf(term)>=0)&&(!fPaper.checked||(p.bank&&p.bank.papers>0))&&(!fPdf.checked||(p.bank&&p.bank.docs>0))});
+ count.textContent=all.length?shown.length+' / '+all.length+' kỳ thi':'';
+ if(!shown.length){empty(all.length?'Không tìm thấy kỳ thi phù hợp':'Lịch thi chính thức đang cập nhật',all.length?'Thử bỏ bớt bộ lọc.':null);return}
+ root.className='grid';
+ shown.forEach(function(p){var card=H.node('article','card');
+  card.appendChild(H.node('span','tag st-'+p.state.k,p.state.label.toUpperCase()));
+  card.appendChild(H.node('h2','',p.name));
+  if(p.tagline)card.appendChild(H.node('p','',p.tagline));
+  var ed=p.current;
+  var line=H.node('p','season-line');
+  if(ed){line.textContent='Mùa thi '+p.season+': '+(ed.exam_date?'thi '+H.date(ed.exam_date):'chưa có ngày thi chính thức')+(ed.registration_deadline?' · hạn đăng ký '+H.date(ed.registration_deadline):'')}
+  else line.textContent='Mùa thi '+p.season+': Chưa có thông báo chính thức cho mùa thi này.';
+  card.appendChild(line);
+  card.appendChild(H.node('p','','Khối: '+H.txt(p.grades,'Theo thể lệ')));
+  var b=p.bank,bank=H.node('p','bank-line');
+  if(b){bank.textContent=b.topics+' chuyên đề · '+b.papers+' đề luyện tương tác · '+(b.docs==null?'?':b.docs)+' đề PDF'}else bank.textContent='Kho ôn luyện đang được bổ sung';
+  card.appendChild(bank);
+  card.appendChild(H.link('./chi-tiet.html?id='+encodeURIComponent(p.slug)+(H.hasDemo()?'&demo=1':''),'Xem hồ sơ kỳ thi →'));
+  root.appendChild(card)});
+}
+function readUrl(){var u=new URLSearchParams(location.search);if(/^[1-9]$|^1[0-2]$/.test(u.get('khoi')||''))g.value=u.get('khoi');if(u.get('q'))q.value=u.get('q');if(['sap','da','chua'].indexOf(u.get('loc'))>=0)when.value=u.get('loc');if(u.get('de')==='1')fPaper.checked=true;if(u.get('pdf')==='1')fPdf.checked=true}
+function writeUrl(){var u=new URLSearchParams();if(g.value)u.set('khoi',g.value);if(q.value.trim())u.set('q',q.value.trim());if(when.value)u.set('loc',when.value);if(fPaper.checked)u.set('de','1');if(fPdf.checked)u.set('pdf','1');var s=u.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}
+function onChange(){writeUrl();render()}
+readUrl();
+H.loadAll().then(function(d){
+ all=d.profiles.map(function(p){var s=H.seasons(p);p.season=s.current;p.current=(p.editions||[]).filter(function(e){return e.season_year===s.current})[0]||null;p.state=p.current?H.editionState(p.current):H.editionState(null);return p});
+ var rank={mo_dang_ky:0,sap_dien_ra:1,chua_co_lich:2,chua_cong_bo:3,tam_hoan:4,da_dien_ra:5,huy:6};
+ all.sort(function(a,b){return (rank[a.state.k]-rank[b.state.k])||String((a.current&&a.current.exam_date)||'9999').localeCompare(String((b.current&&b.current.exam_date)||'9999'))||String(a.name).localeCompare(String(b.name),'vi')});
+ render();
+ return Promise.all(all.map(function(p){return H.bankFor(p).then(function(b){p.bank=b}).catch(function(){p.bank=null})})).then(render);
+}).catch(function(){empty('Chưa thể tải lịch thi')});
+[g,when,fPaper,fPdf].forEach(function(el){el.addEventListener('change',onChange)});q.addEventListener('input',onChange);
 })();
