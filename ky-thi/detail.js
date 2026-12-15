@@ -1,6 +1,7 @@
 /* CR-EXAM-01: trang hồ sơ kỳ thi. ?id=<mã hồ sơ, vd amo> hoặc URL cũ ?id=<slug mùa thi, vd amo-2026>; &nam=<năm>.
  * Thông tin mùa thi chỉ lấy từ chính mùa đó: năm chưa có thông báo thì ghi rõ, không dùng lịch/lệ phí/quy chế năm trước. */
-(function(){'use strict';var H=window.OlympicHub,root=document.getElementById('detail');
+/* Tự nạp lại khi trình duyệt còn giữ shared.js bản cũ trong cache (GitHub Pages max-age 10 phút). */
+if(window.OlympicHub&&window.OlympicHub.loadAll)(function(){'use strict';var H=window.OlympicHub,root=document.getElementById('detail');
 var qs=new URLSearchParams(location.search),id=(qs.get('id')||'').trim().toLowerCase(),namQ=Number(qs.get('nam'))||null;if(namQ&&(namQ<2000||namQ>2100))namQ=null;
 var NONE='Chưa có thông báo chính thức';
 var FIELD={exam_date:'Ngày thi',registration_deadline:'Hạn đăng ký',fee_vnd:'Lệ phí',fee_includes:'Lệ phí bao gồm',mode:'Hình thức',location:'Địa điểm',grades:'Khối dự thi',rules_specific:'Quy chế riêng',official_registration_url:'Link đăng ký',registration_status:'Tình trạng đăng ký',round_label:'Vòng thi',tai_lieu_moi:'Tài liệu mới',thong_bao_moi:'Thông báo mới'};
@@ -103,3 +104,4 @@ H.loadAll().then(function(d){
  if(location.hash){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 }).catch(function(){error('Không tải được thông tin kỳ thi')});
 })();
+else (function(){var s=document.createElement('script');s.src='./shared.js?v=20261215';s.onload=function(){var x=document.createElement('script');x.src='./detail.js?v=20261215';document.body.appendChild(x)};document.body.appendChild(s)})();
