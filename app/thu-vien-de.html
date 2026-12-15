@@ -573,6 +573,9 @@
       return;
     }
     S.ready = true; $('filters').hidden = false; $('cats').hidden = false;
+    /* CR-EXAM-01: ?ky_thi=<MÃ> (từ trang kỳ thi) chọn sẵn kỳ thi. */
+    var kt = (new URLSearchParams(location.search).get('ky_thi') || '').trim().toUpperCase();
+    if (kt && !S.f.exam) { var ex = S.exams.find(function (e) { return String(e.ma || '').toUpperCase() === kt || e.id === kt.toLowerCase(); }); if (ex) S.f.exam = ex.id; }
     renderFilters(); await fetchDocs(true);
   }
   async function applySession(session) {

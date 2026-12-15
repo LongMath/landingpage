@@ -3522,7 +3522,7 @@
     tab.addEventListener('click', function () {
       document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
       ['materials', 'videos', 'topics', 'exams', 'levels', 'content', 'bulk', 'goi', 'review', 'papers', 'examlib', 'refdocs', 'enroll', 'progress', 'access', 'olympic-info', 'analytics'].forEach(function (n) { $('tab-' + n).hidden = (n !== tab.dataset.tab); });
-      if (tab.dataset.tab === 'olympic-info') loadOlympicCompetitions();
+      if (tab.dataset.tab === 'olympic-info') { loadOlympicCompetitions(); if (window.TBLKyThi) window.TBLKyThi.open(); }
       if (tab.dataset.tab === 'analytics') loadSiteAnalytics();
       if (tab.dataset.tab === 'videos') loadVideos();
       if (tab.dataset.tab === 'examlib') loadExamDocs();
@@ -3941,13 +3941,15 @@
     var res=OCOMP.editing?await sb.from('olympic_competitions').update(row).eq('id',OCOMP.editing):await sb.from('olympic_competitions').insert(row);
     btn.disabled=false;
     if(res.error){toast('Không lưu được: '+friendlyError(res.error),'err');return}
-    toast('Đã lưu kỳ thi. '+(published?'Đã công khai.':'Đang ở bản nháp.'),'ok');$('oc-editor').hidden=true;OCOMP.editing=null;await loadOlympicCompetitions();
+    toast('Đã lưu kỳ thi. '+(published?'Đã công khai.':'Đang ở bản nháp.'),'ok');$('oc-editor').hidden=true;OCOMP.editing=null;await loadOlympicCompetitions();if(window.TBLKyThi)window.TBLKyThi.reload();
   }
   async function ocDelete(id){
     var row=OCOMP.rows.find(function(x){return x.id===id});if(!row||!confirm('XÓA kỳ thi '+row.name+'? Không thể hoàn tác.'))return;
     var r=await sb.from('olympic_competitions').delete().eq('id',id);
-    if(r.error)toast('Không xóa được: '+friendlyError(r.error),'err');else{toast('Đã xóa kỳ thi.','ok');await loadOlympicCompetitions()}
+    if(r.error)toast('Không xóa được: '+friendlyError(r.error),'err');else{toast('Đã xóa kỳ thi.','ok');await loadOlympicCompetitions();if(window.TBLKyThi)window.TBLKyThi.reload()}
   }
+  /* CR-EXAM-01: cho admin-ky-thi.js mở form mùa thi cũ */
+  window.TBLOlympic={reload:loadOlympicCompetitions,open:function(id){var row=OCOMP.rows.find(function(x){return x.id===id});if(row)ocOpen(row)}};
   $('oc-refresh').addEventListener('click',loadOlympicCompetitions);
   $('oc-new').addEventListener('click',function(){ocOpen(null)});
   $('oc-cancel').addEventListener('click',function(){$('oc-editor').hidden=true});
@@ -3961,5 +3963,6 @@
   sb.auth.onAuthStateChange(function (_event, session) { setTimeout(function () { route(session); }, 0); });
   sb.auth.getSession().then(function (r) { route(r.data ? r.data.session : null); });
 </script>
+<script src="admin-ky-thi.js?v=20261214"></script>
 </body>
 </html>

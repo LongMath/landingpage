@@ -1,0 +1,31 @@
+name: Theo dõi nguồn kỳ thi (CR-EXAM-01)
+
+# Mỗi ngày 07:15 giờ Việt Nam (00:15 UTC) đọc các nguồn chính thức đã cấu hình trong Admin,
+# chỉ tạo ĐỀ XUẤT CHỜ DUYỆT trong Supabase. Không sửa website, không công bố gì.
+on:
+  schedule:
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: competition-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Kiểm tra nguồn và tạo đề xuất chờ duyệt
+        run: node .github/scripts/competition-watch.mjs
+        env:
+          TBL_BOT_TOKEN: ${{ secrets.TBL_BOT_TOKEN }}

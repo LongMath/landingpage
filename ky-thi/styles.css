@@ -18,3 +18,37 @@
 
 /* Menu thanh trên: mỗi ô một dòng, không xuống dòng ở bất kỳ độ rộng nào */
 .toplinks a { white-space:nowrap; }
+
+/* CR-EXAM-01: bộ lọc, trạng thái mùa thi, chuyển năm, kho ôn luyện */
+.filter .chk{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #d8e1ed;border-radius:11px;padding:10px 12px;min-height:43px;font-weight:700;color:var(--navy);cursor:pointer}
+.filter .chk input{width:auto;min-height:0;margin:0}
+.result-count{font-size:12px;color:var(--muted);font-weight:700;margin-left:auto}
+.card .tag.st-mo_dang_ky,.card .tag.st-sap_dien_ra{background:#e4f6ea;color:#1c7a43}
+.card .tag.st-da_dien_ra{background:#eef1f5;color:#5d6b80}
+.card .tag.st-chua_cong_bo,.card .tag.st-chua_co_lich{background:#fff4d8;color:#98691b}
+.card .tag.st-huy,.card .tag.st-tam_hoan{background:#fde8e8;color:#a12b2b}
+.card .season-line{font-weight:700;color:var(--navy)!important}
+.card .bank-line{color:#2f5b8f!important}
+.season-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.season-tabs a{text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13px;color:var(--navy)}
+.season-tabs a[aria-current="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.season-tabs a small{font-weight:600;opacity:.75;margin-left:5px}
+.notice{border:1px dashed #d9a441;background:#fffaf0;border-radius:14px;padding:18px 20px;margin:4px 0 12px}
+.notice b{display:block;color:var(--navy);font-size:15px;margin-bottom:6px}
+.notice p{margin:0}
+.state{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:6px 10px;margin-bottom:12px;background:#fff4d8;color:#98691b}
+.state.st-mo_dang_ky,.state.st-sap_dien_ra{background:#e4f6ea;color:#1c7a43}
+.state.st-da_dien_ra{background:#eef1f5;color:#5d6b80}
+.state.st-huy,.state.st-tam_hoan{background:#fde8e8;color:#a12b2b}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcfe}
+.stat b{display:block;font:800 26px/1.1 'Baloo 2',sans-serif;color:var(--navy)}
+.stat span{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips a{text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--navy);background:#fff}
+.src-list,.hist-list{list-style:none;margin:0;padding:0}
+.src-list li,.hist-list li{padding:11px 0;border-top:1px solid var(--line);font-size:13px;color:#485d76;line-height:1.7}
+.src-list a,.hist-list a{color:var(--navy);font-weight:700;word-break:break-all}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.toc a{font-size:12px;font-weight:700;text-decoration:none;color:#2f5b8f;background:#eef4fb;border-radius:8px;padding:6px 10px}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.result-count{margin-left:0;width:100%}.filter select,.filter input:not([type=checkbox]){width:100%}}
