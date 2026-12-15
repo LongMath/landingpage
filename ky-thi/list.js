@@ -1,6 +1,7 @@
 /* CR-EXAM-01: danh sách kỳ thi = mỗi hồ sơ đã duyệt một thẻ (không nhân bản theo năm). */
-(function(){'use strict';var H=window.OlympicHub;var all=[],root=document.getElementById('entries');
-function $(id){return document.getElementById(id)}
+/* Tự nạp lại khi trình duyệt còn giữ shared.js / index.html bản cũ trong cache (GitHub Pages max-age 10 phút). */
+if(window.OlympicHub&&window.OlympicHub.loadAll)(function(){'use strict';var H=window.OlympicHub;var all=[],root=document.getElementById('entries');
+function $(id){return document.getElementById(id)||{value:'',checked:false,textContent:'',addEventListener:function(){}}}
 var g=$('grade'),q=$('query'),when=$('when'),fPaper=$('f-paper'),fPdf=$('f-pdf'),count=$('result-count');
 function empty(message,sub){root.className='empty';root.textContent='';root.appendChild(H.node('div','','✦'));root.appendChild(H.node('strong','',message));root.appendChild(H.node('p','',sub||'Lịch thi sẽ xuất hiện tại đây khi đã đối chiếu với nguồn chính thức. Trong lúc chờ, học sinh có thể bắt đầu luyện thi Olympic.'));root.appendChild(H.link('/app/luyen-thi-olympic.html','Luyện thi Olympic →','action'))}
 function inRange(r,k){return !!r&&k>=r[0]&&k<=r[1]}
@@ -40,3 +41,4 @@ H.loadAll().then(function(d){
 }).catch(function(){empty('Chưa thể tải lịch thi')});
 [g,when,fPaper,fPdf].forEach(function(el){el.addEventListener('change',onChange)});q.addEventListener('input',onChange);
 })();
+else (function(){var s=document.createElement('script');s.src='./shared.js?v=20261215';s.onload=function(){var x=document.createElement('script');x.src='./list.js?v=20261215';document.body.appendChild(x)};document.body.appendChild(s)})();
