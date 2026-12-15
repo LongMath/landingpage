@@ -107,7 +107,7 @@ Hồ sơ kỳ thi (danh mục, ánh xạ kho, trạng thái, sửa hồ sơ chun
 | T12 | Điện thoại 375 px: danh sách và chi tiết không tràn ngang | Đạt |
 | T13 | Admin (cục bộ, chưa đăng nhập): 5 mục Hồ sơ / Mùa thi / Nguồn / Thông tin mới / Nhật ký hiện đúng, mở form sửa hồ sơ, 0 lỗi JS | Đạt |
 | T14 | Production mã cũ sau migration: /ky-thi/ vẫn 3 thẻ, `chi-tiet.html?id=amo-2026` trả 200 | Đạt |
-| T15 | Admin đăng nhập thật: Duyệt / Từ chối / Tạm ẩn / Khôi phục; đề xuất tự động không tự công bố; duyệt xong mới hiện công khai | **Chưa kiểm**: phải ghi vào dữ liệu production bằng tài khoản Admin, chưa có người dùng đồng ý. Logic nằm ở RPC `competition_review_decide` (chỉ `is_admin()`, bắt buộc URL bằng chứng) và RLS `cur_read` (khách chỉ thấy đề xuất `da_duyet` có `published_at`) |
+| T15 | Admin đăng nhập thật trên production (15/12/2026, người dùng cho phép), dùng hồ sơ thử Nháp `TESTCR01`: (a) đề xuất chờ duyệt → khách thấy 0 đề xuất, 0 mùa; (b) Duyệt → tạo mùa `test-cr01-2030` chỉ có đúng trường "Địa điểm" (ngày thi, hạn ĐK, lệ phí trống), `verified_at` = ngày kiểm tra, `source_url` = URL bằng chứng; đề xuất ghi người duyệt + `published_at`; khách đọc được mùa đó; (c) Tạm ẩn → khách thấy 0; (d) Từ chối đề xuất thứ hai → trạng thái `tu_choi`, địa điểm không đổi; (e) Duyệt đề xuất không có URL bằng chứng → bị chặn, vẫn `cho_duyet`; (f) sửa ghi chú hồ sơ rồi "Khôi phục bản trước" → ghi chú về như cũ; nhật ký ghi đủ 6 thao tác; (g) giao diện Admin khi đăng nhập: 17 hồ sơ (gồm hồ sơ thử), 4 mùa, 1 đề xuất chờ duyệt, nhật ký 30 dòng, mùa thử hiện "Tạm ẩn". Sau kiểm đã xoá hồ sơ, mùa và 3 đề xuất thử: còn 16 hồ sơ, 3 mùa, 0 đề xuất (dòng nhật ký giữ lại) | Đạt |
 
 ## 8. Deploy
 
@@ -123,8 +123,8 @@ Hồ sơ kỳ thi (danh mục, ánh xạ kho, trạng thái, sửa hồ sơ chun
 | P4 | Hồ sơ Nháp `?id=sasmo` → "Kỳ thi chưa được công bố" | Đạt |
 | P5 | Điện thoại 375 px: danh sách và chi tiết không tràn ngang | Đạt |
 | P6 | URL cũ trả 200: `/`, `/index.html`, `/olympic.html`, `/tuhoc.html`, `/luyentap/`, `/app/thu-vien-de.html?ky_thi=IKMC`, `/app/luyen-thi-olympic.html`, `/admin.html` (đã nạp `admin-ky-thi.js`) | Đạt |
-| P7 | Trình duyệt còn giữ `chi-tiet.html` + `shared.js` bản cũ trong cache (GitHub Pages `max-age=600`) mà chạy `detail.js` mới → lỗi `H.loadAll is not a function`, trang kẹt "Đang tải". Chỉ xảy ra trong ≤10 phút với ai mở trang ngay trước deploy | Đã sửa trong PR `fix/cr-exam-01-cache`: list.js/detail.js tự nạp lại `shared.js` đúng bản; giả lập cache cũ cục bộ → trang hiện đúng |
-| P8 | Thao tác Admin ghi production (T15) | Chưa kiểm (cần đồng ý của người dùng) |
+| P7 | Trình duyệt còn giữ `chi-tiet.html` + `shared.js` bản cũ trong cache (GitHub Pages `max-age=600`) mà chạy `detail.js` mới → lỗi `H.loadAll is not a function`, trang kẹt "Đang tải". Chỉ xảy ra trong ≤10 phút với ai mở trang ngay trước deploy | Đã sửa: PR LongMath/landingpage#17 (main @ `f011d7f`), list.js/detail.js tự nạp lại `shared.js` đúng bản; production chạy `v=20261215`, kiểm lại đạt |
+| P8 | Thao tác Admin ghi production (T15) | Đạt (xem T15) |
 
 ## 9. Rollback
 
