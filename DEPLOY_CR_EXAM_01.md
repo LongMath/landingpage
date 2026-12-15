@@ -52,15 +52,15 @@ competition_bot_config (chỉ SHA-256 của khoá tác vụ)
 | `sql/cr-exam-01/03_verify.sql` | 10 kiểm tra, mỗi dòng phải `DAT` | Chỉ đọc |
 | `sql/cr-exam-01/99_rollback.sql` | Quay về trạng thái trước | Chỉ khi cần |
 
-Trạng thái: **chờ người dùng chạy** (cần quyền SQL Editor; thay đổi phân quyền bảng `olympic_competitions`).
+Trạng thái: **đã chạy 15/12/2026** (người dùng tự chạy trong SQL Editor). 01: backup 3 mùa thi, 4 policy cũ. 02: 3 mùa = backup 3; policy mới `oc_read`, `oc_admin`; 3 nguồn. 03: cả 10 dòng `DAT`.
 
-## 4. Dữ liệu trước / sau (dự kiến — cập nhật sau khi chạy)
+## 4. Dữ liệu trước / sau (đã đối chiếu 15/12/2026, đọc như khách)
 
 | | Trước | Sau |
 |---|---|---|
 | `olympic_competitions` | 3 dòng | 3 dòng, dữ liệu cũ không đổi; thêm `profile_id`, `season_year` (AMO 2026, ITMC 2026, IKMC 2027) |
 | `competition_profiles` | — | 3 đã duyệt (AMO, ITMC, IKMC) + Nháp cho 13 kỳ thi còn lại (SASMO, IMAS, TIMO, IMSO, HKIMO, ASMO, AMC, XIMC, VTMO, SEAMO, FMO, APMOPS, BBB); TU_DUY là chương trình nên không tạo |
-| `competition_sources` | — | 3 website BTC (+ trang đăng ký nếu khác URL) |
+| `competition_sources` | — | 3 website BTC: kangaroo-math.vn, itmc.vn, thiquocte.hcmussh.edu.vn (trang đăng ký trùng URL nên không thêm) |
 | Trang /ky-thi/ | 3 thẻ (theo năm) | 3 thẻ (theo hồ sơ); AMO hiện mùa 2027 "Chưa có thông báo chính thức", có tab 2026 "Đã diễn ra" |
 
 ## 5. Tác vụ tự động hằng ngày
@@ -98,11 +98,20 @@ Hồ sơ kỳ thi (danh mục, ánh xạ kho, trạng thái, sửa hồ sơ chun
 | T3 | AMO mùa 2027: "Chưa có thông báo chính thức cho mùa thi này", không hiện ngày/lệ phí 2026 | Đạt (cục bộ) |
 | T4 | Nút liên kết rỗng (đề mẫu, cộng đồng) không còn hiện | Đạt (cục bộ) |
 | T5 | Bot dry-run 3 nguồn thật: HTTP 200, không bịa đề xuất; bộ quy tắc trên văn bản mẫu trích đúng 6 trường; robots.txt | Đạt |
-| T6–T15 | Sau migration: hồ sơ không nhân bản, 3 mùa gắn đúng, RLS khách, Admin duyệt/từ chối/tạm ẩn/khôi phục, đề xuất không tự công bố, mùa mới chỉ có trường đã duyệt, liên kết kho (Chuyên đề #MÃ, Luyện đề ?ky_thi, Thư viện đề ?ky_thi), điện thoại 375 px, production | Chờ migration |
+| T6 | Khách đọc REST sau migration: 3 hồ sơ `da_duyet` (IKMC, AMO, ITMC); 13 hồ sơ Nháp không lộ; 3 mùa gắn đúng (amo-2026→2026, itmc-2026→2026, ikmc-2027→2027), không nhân bản | Đạt |
+| T7 | RLS khách: snapshot, nhật ký, đề xuất chưa duyệt trả rỗng; `competition_bot_config` bị từ chối (401); RPC bot với khoá sai bị từ chối (400) | Đạt |
+| T8 | Trang danh sách (giao diện mới chạy cục bộ, dữ liệu thật): 3 thẻ theo hồ sơ; khối 1 → IKMC, AMO; Sắp diễn ra → IKMC, ITMC; Đã diễn ra / Chưa có lịch mới → AMO; Có đề tương tác → IKMC, ITMC; Có PDF → cả 3; tìm "kangaroo" → IKMC; bộ lọc ghi vào URL | Đạt |
+| T9 | Chuyển mùa: `?id=amo` → mùa 2027 "Chưa có thông báo chính thức cho mùa thi này", không hiện ngày/lệ phí 2026; tab 2026 "Đã diễn ra" hiện 25/10/2026, 500.000đ kèm cảnh báo; `?id=ikmc&nam=2028` → chưa có thông báo | Đạt |
+| T10 | URL cũ: `?id=amo-2026` → `?id=amo&nam=2026`; `?id=itmc-2026` → `?id=itmc&nam=2026`; hồ sơ Nháp `?id=sasmo` và mã lạ → "Kỳ thi chưa được công bố" | Đạt |
+| T11 | Liên kết kho: IKMC/ITMC → `luyen-thi-olympic.html#MÃ`, `thi-thu.html?loai=luyen_de&ky_thi=MÃ`, `thu-vien-de.html?ky_thi=MÃ` (chọn sẵn đúng kỳ thi), `luyen-tap.html?khoi=N`; AMO (0 chuyên đề, 0 đề tương tác) chỉ hiện Thư viện đề + theo khối | Đạt |
+| T12 | Điện thoại 375 px: danh sách và chi tiết không tràn ngang | Đạt |
+| T13 | Admin (cục bộ, chưa đăng nhập): 5 mục Hồ sơ / Mùa thi / Nguồn / Thông tin mới / Nhật ký hiện đúng, mở form sửa hồ sơ, 0 lỗi JS | Đạt |
+| T14 | Production mã cũ sau migration: /ky-thi/ vẫn 3 thẻ, `chi-tiet.html?id=amo-2026` trả 200 | Đạt |
+| T15 | Admin đăng nhập thật: Duyệt / Từ chối / Tạm ẩn / Khôi phục; đề xuất tự động không tự công bố; duyệt xong mới hiện công khai | **Chưa kiểm**: phải ghi vào dữ liệu production bằng tài khoản Admin, chưa có người dùng đồng ý. Logic nằm ở RPC `competition_review_decide` (chỉ `is_admin()`, bắt buộc URL bằng chứng) và RLS `cur_read` (khách chỉ thấy đề xuất `da_duyet` có `published_at`) |
 
 ## 8. Deploy
 
-Chờ: (1) chạy migration, (2) PR + đồng ý merge, (3) GitHub Pages, (4) kiểm production.
+Migration: xong (15/12/2026). Còn chờ: tạo PR + người dùng đồng ý merge → GitHub Pages tự triển khai → kiểm production. Trong lúc chờ, production chạy mã cũ và vẫn hoạt động bình thường với DB mới (T14).
 
 ## 9. Rollback
 
