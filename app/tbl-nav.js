@@ -96,9 +96,28 @@
     'header nav a.active, header nav a[aria-current="page"]{background:var(--paper-deep,#F3EBDD); color:var(--navy,#0C2050); box-shadow:inset 0 -2px 0 var(--gold,#E3A038);}' +
     '.mobile-menu a[aria-current="page"]{color:var(--gold-deep,#B7791F);}' +
     '.tbl-back{display:inline-flex; align-items:center; gap:6px; margin:6px 0 10px; font-size:13.5px; font-weight:700; color:var(--gold-deep,#B7791F); text-decoration:none;}' +
-    '.tbl-back:hover{text-decoration:underline;}';
+    '.tbl-back:hover{text-decoration:underline;}' +
+    '.tbl-site-bar{background:var(--navy,#0C2050); font-size:12.5px; line-height:1.2;}' +
+    '.tbl-site-bar .in{max-width:1440px; margin:0 auto; padding:6px 20px; display:flex; gap:18px; align-items:center; flex-wrap:wrap;}' +
+    '.tbl-site-bar a{color:rgba(255,255,255,.88); text-decoration:none; font-weight:600;}' +
+    '.tbl-site-bar a:hover{color:var(--gold,#E3A038); text-decoration:underline;}' +
+    '@media (max-width:640px){.tbl-site-bar .in{padding:6px 14px; gap:14px;}}';
   document.head.appendChild(css);
 
+  // Dải liên kết ra ngoài khu học tập: về trang chủ ToanBacLong.com (landing) và Lịch thi Olympic.
+  function siteBar() {
+    if (document.querySelector('.tbl-site-bar')) return;
+    var header = document.querySelector('body > header') || document.querySelector('header');
+    if (!header || !header.parentNode) return;
+    var bar = document.createElement('div');
+    bar.className = 'tbl-site-bar';
+    bar.setAttribute('role', 'navigation');
+    bar.setAttribute('aria-label', 'Trang ToanBacLong.com');
+    bar.innerHTML = '<div class="in"><a href="/">← Trang chủ ToanBacLong.com</a><a href="/ky-thi/">Lịch thi Olympic</a></div>';
+    header.parentNode.insertBefore(bar, header);
+  }
+
+  siteBar();
   ensureNav();
   refresh();
   document.addEventListener('DOMContentLoaded', tagMobileMenu);
