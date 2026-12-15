@@ -111,7 +111,20 @@ Hồ sơ kỳ thi (danh mục, ánh xạ kho, trạng thái, sửa hồ sơ chun
 
 ## 8. Deploy
 
-Migration: xong (15/12/2026). Còn chờ: tạo PR + người dùng đồng ý merge → GitHub Pages tự triển khai → kiểm production. Trong lúc chờ, production chạy mã cũ và vẫn hoạt động bình thường với DB mới (T14).
+- Migration: xong 15/12/2026 (người dùng chạy trong SQL Editor, 03_verify đều `DAT`).
+- Giao diện: PR LongMath/landingpage#16 do người dùng tạo và merge (main @ `c826338`). GitHub Pages triển khai trong khoảng 1–2 phút.
+- Kiểm production 15/12/2026, khách chưa đăng nhập:
+
+| # | Ca | Kết quả |
+|---|---|---|
+| P1 | /ky-thi/: 3 thẻ theo hồ sơ (IKMC sắp diễn ra còn hạn ĐK, ITMC sắp diễn ra 20/12/2026, AMO mùa 2027 "Chưa có thông báo chính thức"); lọc khối 1, Sắp/Đã diễn ra, Có đề tương tác, Có PDF đúng như T8 | Đạt |
+| P2 | `chi-tiet.html?id=amo-2026` → `?id=amo&nam=2026`, mùa 2026 "Đã diễn ra" + cảnh báo, tab 2027 "chưa có thông báo"; `?id=amo` → 2027 + thông báo chưa có | Đạt |
+| P3 | `?id=ikmc` → 2027, 34 chuyên đề · 31 đề tương tác · 30 PDF · khối 1–6; `?id=itmc-2026` → `?id=itmc&nam=2026`, 41 · 14 · 9; liên kết Chuyên đề `#MÃ`, Luyện đề `?ky_thi=`, Thư viện đề `?ky_thi=` | Đạt |
+| P4 | Hồ sơ Nháp `?id=sasmo` → "Kỳ thi chưa được công bố" | Đạt |
+| P5 | Điện thoại 375 px: danh sách và chi tiết không tràn ngang | Đạt |
+| P6 | URL cũ trả 200: `/`, `/index.html`, `/olympic.html`, `/tuhoc.html`, `/luyentap/`, `/app/thu-vien-de.html?ky_thi=IKMC`, `/app/luyen-thi-olympic.html`, `/admin.html` (đã nạp `admin-ky-thi.js`) | Đạt |
+| P7 | Trình duyệt còn giữ `chi-tiet.html` + `shared.js` bản cũ trong cache (GitHub Pages `max-age=600`) mà chạy `detail.js` mới → lỗi `H.loadAll is not a function`, trang kẹt "Đang tải". Chỉ xảy ra trong ≤10 phút với ai mở trang ngay trước deploy | Đã sửa trong PR `fix/cr-exam-01-cache`: list.js/detail.js tự nạp lại `shared.js` đúng bản; giả lập cache cũ cục bộ → trang hiện đúng |
+| P8 | Thao tác Admin ghi production (T15) | Chưa kiểm (cần đồng ý của người dùng) |
 
 ## 9. Rollback
 
