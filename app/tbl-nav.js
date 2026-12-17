@@ -117,6 +117,16 @@
     header.parentNode.insertBefore(bar, header);
   }
 
+  // Nút đăng nhập Google/Facebook (tệp riêng, cùng thư mục với tbl-nav.js).
+  (function () {
+    if (window.TBLAuth || document.querySelector('script[data-tbl-auth]')) return;
+    var me = document.currentScript && document.currentScript.src;
+    var s = document.createElement('script');
+    s.src = (me ? me.replace(/[^\/]*$/, '') : '') + 'tbl-auth.js?v=20261217';
+    s.setAttribute('data-tbl-auth', '1');
+    document.head.appendChild(s);
+  })();
+
   siteBar();
   ensureNav();
   refresh();
