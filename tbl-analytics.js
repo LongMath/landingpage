@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var GA_ID = 'G-XXXXXXXXXX';
+  var GA_ID = 'G-F551BLKFH8';
   var HOSTS = ['toanbaclong.com', 'www.toanbaclong.com'];
 
   try {
