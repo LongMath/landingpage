@@ -257,6 +257,7 @@
         '<p><label>Bằng chứng</label>' + (r.evidence_url ? '<a href="' + h(r.evidence_url) + '" target="_blank" rel="noopener" style="word-break:break-all">' + h(r.evidence_url) + '</a>' : '<i>không có URL</i>') + (r.verified_on ? ' · ngày kiểm tra ' + h(dmy(r.verified_on)) : '') + '</p>' +
         (r.evidence_excerpt ? '<blockquote style="margin:6px 0;padding:8px 12px;background:#f7f9fc;border-left:3px solid #cbd5e1;white-space:pre-wrap">' + h(r.evidence_excerpt) + '</blockquote>' : '') +
         (pend ? '<div class="grid3">' + (input ? '<div><label for="ktr-v-' + h(r.id) + '">Giá trị sẽ công bố (sửa nếu cần)</label>' + input + '</div>' : '') + '<div><label for="ktr-n-' + h(r.id) + '">Ghi chú duyệt</label><input id="ktr-n-' + h(r.id) + '"></div>' +
+          (r.season_year ? '' : '<div><label for="ktr-y-' + h(r.id) + '">Mùa thi (năm) *</label><input id="ktr-y-' + h(r.id) + '" type="number" min="2000" max="2100" placeholder="VD: 2026" style="max-width:130px"></div>') +
           (r.evidence_ok ? '' : '<div><label><input type="checkbox" id="ktr-c-' + h(r.id) + '"> Tôi đã tự mở nguồn và xác nhận</label></div>') + '</div>' +
           '<p class="row-actions"><button class="btn primary small" data-kta="r-ok" data-id="' + h(r.id) + '">Duyệt & công bố</button><button class="btn ghost small" data-kta="r-no" data-id="' + h(r.id) + '">Từ chối</button><button class="btn ghost small" data-kta="r-skip" data-id="' + h(r.id) + '">Bỏ qua</button></p>'
           : '<p class="hint">' + h(ST_R[r.status]) + ' lúc ' + h(dt(r.reviewed_at)) + (r.published_at ? ' · công bố ' + h(dt(r.published_at)) : '') + (r.review_note ? ' · ' + h(r.review_note) : '') + '</p>') +
@@ -275,12 +276,19 @@
     var r = K.reviews.find(function (x) { return x.id === id; }); if (!r) return;
     var note = ($('ktr-n-' + id) || {}).value || null, val = null, inp = $('ktr-v-' + id);
     if (decision === 'da_duyet') {
-      if (!r.evidence_ok && !($('ktr-c-' + id) || {}).checked) { toast('Đề xuất thiếu bằng chứng: hãy mở nguồn, kiểm tra và tích ô xác nhận trước khi duyệt.', 'err'); return; }
+      if (!r.evidence_ok && !($('ktr-c-' + id) || {}).checked) { var cb = $('ktr-c-' + id); if (cb) { cb.scrollIntoView({ block: 'center' }); cb.focus(); if (cb.parentNode) cb.parentNode.style.cssText = 'background:#fff4d8;outline:2px solid #d9a441;padding:4px;border-radius:6px'; } toast('Chưa duyệt: đề xuất thiếu bằng chứng. Hãy mở link nguồn, kiểm tra rồi TÍCH Ô "Tôi đã tự mở nguồn và xác nhận" (ô đang được tô vàng), sau đó bấm Duyệt lại.', 'err'); return; }
+      if (!r.season_year) {
+        var yi = $('ktr-y-' + id), yv = yi ? Number(yi.value) : 0;
+        if (!yv || yv < 2000 || yv > 2100) { if (yi) { yi.scrollIntoView({ block: 'center' }); yi.focus(); yi.style.outline = '2px solid #d9a441'; } toast('Chưa duyệt: đề xuất chưa rõ mùa thi. Hãy điền "Mùa thi (năm)" rồi bấm Duyệt lại.', 'err'); return; }
+        var up = await sb.from('competition_update_reviews').update({ season_year: yv }).eq('id', id);
+        if (up.error) { toast('Không lưu được mùa thi: ' + friendlyError(up.error), 'err'); return; }
+        r.season_year = yv;
+      }
       if (inp) { var s = inp.value.trim(); if (!s) { toast('Giá trị trống.', 'err'); return; } val = r.field === 'fee_vnd' && /^\d[\d.,\s]*$/.test(s) ? Number(s.replace(/\D/g, '')) : s; if (r.field === 'exam_date' || r.field === 'registration_deadline') { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) { toast('Ngày không hợp lệ.', 'err'); return; } } }
       if (!r.evidence_ok && !note) note = 'Admin tự kiểm tra nguồn trước khi duyệt';
     }
     var res = await sb.rpc('competition_review_decide', { p_id: id, p_decision: decision, p_value: val === null ? null : val, p_note: note });
-    if (res.error) { toast('Không xử lý được: ' + friendlyError(res.error), 'err'); return; }
+    if (res.error) { var em = (res.error.message || ''), msg = /chua xac dinh mua thi/i.test(em) ? 'Đề xuất chưa rõ mùa thi. Hãy điền "Mùa thi (năm)" rồi duyệt lại.' : (/Thieu bang chung/i.test(em) ? 'Đề xuất thiếu URL bằng chứng https. Hãy dùng "Thêm thông tin thủ công" kèm URL nguồn.' : friendlyError(res.error)); toast('Không xử lý được: ' + msg, 'err'); return; }
     toast(decision === 'da_duyet' ? 'Đã duyệt và công bố.' : 'Đã cập nhật đề xuất.', 'ok'); await load(); reloadOld();
   }
   async function newReview() {
