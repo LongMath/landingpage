@@ -104,7 +104,7 @@
     '@media (max-width:640px){.tbl-site-bar .in{padding:6px 14px; gap:14px;}}';
   document.head.appendChild(css);
 
-  // Dải liên kết ra ngoài khu học tập: về trang chủ ToanBacLong.com (landing) và Lịch thi Olympic.
+  // Dải liên kết ra ngoài khu học tập: về trang chủ ToanBacLong.com (landing) Lịch thi Olympic và Thi học bổng.
   function siteBar() {
     if (document.querySelector('.tbl-site-bar')) return;
     var header = document.querySelector('body > header') || document.querySelector('header');
@@ -113,7 +113,7 @@
     bar.className = 'tbl-site-bar';
     bar.setAttribute('role', 'navigation');
     bar.setAttribute('aria-label', 'Trang ToanBacLong.com');
-    bar.innerHTML = '<div class="in"><a href="/">← Trang chủ ToanBacLong.com</a><a href="/ky-thi/">Lịch thi Olympic</a></div>';
+    bar.innerHTML = '<div class="in"><a href="/">← Trang chủ ToanBacLong.com</a><a href="/ky-thi/">Lịch thi Olympic</a><a href="/thi-hoc-bong.html">Thi học bổng</a></div>';
     header.parentNode.insertBefore(bar, header);
   }
 
